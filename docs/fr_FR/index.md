@@ -40,7 +40,7 @@ Vous retrouvez ici toute la configuration de votre équipement :
 -   **Humidité intérieure** : commande permettant d'obtenir l'humidité intérieure,
 -   **Plage de confort** (optionnel - défaut : [40;70]) : la limite minimale doit être inférieure à la limite maximale ; les deux valeurs doivent être comprises entre 0 et 100 %,
 -   **Seuil de déclenchement** (optionnel - défaut : 5) : écart en points d'humidité entre la mesure et l'humidité théorique accessible. Valeur comprise entre 0 et 100,
--   **Âge maximal des mesures** (optionnel - défaut : 30 minutes) : au-delà de cette durée, une mesure est périmée ; le plugin relâche le boost qu'il a lui-même démarré et journalise l'erreur. En mode timer, le timer se termine normalement,
+-   **Âge maximal des mesures** (optionnel, sans valeur par défaut) : laissez le champ vide pour ne pas contrôler l'âge des mesures. Les valeurs des capteurs restent vérifiées. Si une durée est renseignée, une mesure qui la dépasse est périmée ; le plugin relâche le boost qu'il a lui-même démarré et journalise l'erreur. En mode timer, le timer se termine normalement. Pour désactiver ce contrôle sur un équipement déjà configuré, effacez le seuil et sauvegardez,
 -   **Auto-actualisation** : cron définissant la fréquence d'actualisation,
 -   **Etat ventilation** (optionnel) : commande binaire permettant d'obtenir l'état actuel de la ventilation. À renseigner si la VMC peut aussi être allumée manuellement, afin que l'automatisme ne l'arrête pas par erreur,
 -   **Ventilation ON** : comande action permettant de lancer la ventilation,

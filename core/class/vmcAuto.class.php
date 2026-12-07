@@ -230,9 +230,6 @@ class vmcAuto extends eqLogic {
     if ($this->getConfiguration('autorefresh') == '') {
       $this->setConfiguration('autorefresh', '* * * * *');
     }
-    if ($this->getConfiguration('maxSensorAge') == '') {
-      $this->setConfiguration('maxSensorAge', 30);
-    }
     $this->getHygrometrySettings();
     $this->getMaxSensorAgeSeconds();
   }
@@ -421,11 +418,11 @@ class vmcAuto extends eqLogic {
 
       $hygrometrySettings = $this->getHygrometrySettings();
       $maxSensorAgeSeconds = $this->getMaxSensorAgeSeconds();
-      $pressure = $this->getFreshSensorValue('cmdPressionAtmo', 'pression atmosphérique', $maxSensorAgeSeconds);
-      $exteriorTemperature = $this->getFreshSensorValue('cmdTemperatureExt', 'température extérieure', $maxSensorAgeSeconds);
-      $exteriorHumidity = $this->getFreshSensorValue('cmdHumidityExt', 'humidité extérieure', $maxSensorAgeSeconds);
-      $interiorTemperature = $this->getFreshSensorValue('cmdTemperatureInt', 'température intérieure', $maxSensorAgeSeconds);
-      $interiorHumidity = $this->getFreshSensorValue('cmdHumidityInt', 'humidité intérieure', $maxSensorAgeSeconds);
+      $pressure = $this->getSensorValue('cmdPressionAtmo', 'pression atmosphérique', $maxSensorAgeSeconds);
+      $exteriorTemperature = $this->getSensorValue('cmdTemperatureExt', 'température extérieure', $maxSensorAgeSeconds);
+      $exteriorHumidity = $this->getSensorValue('cmdHumidityExt', 'humidité extérieure', $maxSensorAgeSeconds);
+      $interiorTemperature = $this->getSensorValue('cmdTemperatureInt', 'température intérieure', $maxSensorAgeSeconds);
+      $interiorHumidity = $this->getSensorValue('cmdHumidityInt', 'humidité intérieure', $maxSensorAgeSeconds);
 
       if ($pressure <= 0) {
         throw new Exception(__('La pression atmosphérique doit être supérieure à zéro', __FILE__));
@@ -506,14 +503,17 @@ class vmcAuto extends eqLogic {
   }
 
   private function getMaxSensorAgeSeconds() {
-    $maxSensorAge = $this->getConfiguration('maxSensorAge', 30);
+    $maxSensorAge = $this->getConfiguration('maxSensorAge', null);
+    if ($maxSensorAge === null) {
+      return null;
+    }
     if (!is_numeric($maxSensorAge) || !is_finite((float)$maxSensorAge) || (int)$maxSensorAge < 1 || (float)$maxSensorAge != (int)$maxSensorAge) {
       throw new Exception(__('L’âge maximal des mesures doit être un nombre entier de minutes supérieur à zéro', __FILE__));
     }
     return (int)$maxSensorAge * 60;
   }
 
-  private function getFreshSensorValue($configurationKey, $label, $maxAgeSeconds) {
+  private function getSensorValue($configurationKey, $label, $maxAgeSeconds) {
     $cmdId = trim(str_replace('#', '', $this->getConfiguration($configurationKey)));
     if ($cmdId == '') {
       throw new Exception(__('Commande non configurée : ', __FILE__) . $label);
@@ -531,17 +531,19 @@ class vmcAuto extends eqLogic {
       throw new Exception(__('Valeur non numérique ou absente pour : ', __FILE__) . $label);
     }
 
-    $collectDate = $cmd->getCollectDate();
-    $collectedAt = is_string($collectDate) && $collectDate != '' ? strtotime($collectDate) : false;
-    if ($collectedAt === false) {
-      throw new Exception(__('Date de collecte invalide pour : ', __FILE__) . $label);
-    }
-    $ageSeconds = time() - $collectedAt;
-    if ($ageSeconds < 0) {
-      throw new Exception(__('Date de collecte dans le futur pour : ', __FILE__) . $label);
-    }
-    if ($ageSeconds > $maxAgeSeconds) {
-      throw new Exception(__('Mesure périmée pour : ', __FILE__) . $label . ' (' . $ageSeconds . ' s)');
+    if ($maxAgeSeconds !== null) {
+      $collectDate = $cmd->getCollectDate();
+      $collectedAt = is_string($collectDate) && $collectDate != '' ? strtotime($collectDate) : false;
+      if ($collectedAt === false) {
+        throw new Exception(__('Date de collecte invalide pour : ', __FILE__) . $label);
+      }
+      $ageSeconds = time() - $collectedAt;
+      if ($ageSeconds < 0) {
+        throw new Exception(__('Date de collecte dans le futur pour : ', __FILE__) . $label);
+      }
+      if ($ageSeconds > $maxAgeSeconds) {
+        throw new Exception(__('Mesure périmée pour : ', __FILE__) . $label . ' (' . $ageSeconds . ' s)');
+      }
     }
     return (float)$value;
   }
