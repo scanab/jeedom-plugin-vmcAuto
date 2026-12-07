@@ -222,6 +222,14 @@ $eqLogics = eqLogic::byType($plugin->getId());
 									</div>
 								</div>
 							</div>
+							<div class="form-group">
+								<label class="col-sm-4 control-label">{{Âge maximal des mesures (minutes)}}
+									<sup><i class="fas fa-question-circle tooltips" title="{{Au-delà de cette durée, les mesures sont considérées périmées et le boost est relâché}}"></i></sup>
+								</label>
+								<div class="col-sm-6">
+									<input type="number" min="1" step="1" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="maxSensorAge" placeholder="30">
+								</div>
+							</div>
 							<!-- Exemple de champ de saisie du cron d'auto-actualisation avec assistant -->
 							<!-- La fonction cron de la classe du plugin doit contenir le code prévu pour que ce champ soit fonctionnel -->
 							<div class="form-group">

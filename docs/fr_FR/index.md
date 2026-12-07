@@ -40,6 +40,7 @@ Vous retrouvez ici toute la configuration de votre équipement :
 -   **Humidité intérieure** : commande permettant d'obtenir l'humidité intérieure,
 -   **Plage de confort** (optionnel - défaut : [40;70]) : La plage de confort d'hygrométrie que vous souhaitez,
 -   **Seuil de déclenchement** (optionnel - défaut : 5) : Le nombre de % d'écart entre l'hygrométrie désirée et l'hygrométrie théorique accessible permettant de déclencher la ventilation,
+-   **Âge maximal des mesures** (optionnel - défaut : 30 minutes) : au-delà de cette durée, une mesure est périmée ; le plugin relâche le boost qu'il a lui-même démarré et journalise l'erreur. En mode timer, le timer se termine normalement,
 -   **Auto-actualisation** : cron définissant la fréquence d'actualisation,
 -   **Etat ventilation** (optionnel) : commande binaire permettant d'obtenir l'état actuel de la ventilation. À renseigner si la VMC peut aussi être allumée manuellement, afin que l'automatisme ne l'arrête pas par erreur,
 -   **Ventilation ON** : comande action permettant de lancer la ventilation,

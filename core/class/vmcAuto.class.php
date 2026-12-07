@@ -198,6 +198,7 @@ class vmcAuto extends eqLogic {
     $this->validateOptionalCmdInConfig('cmdVmcState', 'info', 'état de la ventilation');
     if ($this->getConfiguration('typeVmc') == 'cmdOnOff') 
       $this->validateMandatoryCmdInConfig('cmdVmcOff', 'action', 'OFF de la ventilation');
+    $this->getMaxSensorAgeSeconds();
   }
 
   private function validateOptionalCmdInConfig($confEntry, $type, $label) {
@@ -231,6 +232,9 @@ class vmcAuto extends eqLogic {
   public function preSave() {
     if ($this->getConfiguration('autorefresh') == '') {
       $this->setConfiguration('autorefresh', '* * * * *');
+    }
+    if ($this->getConfiguration('maxSensorAge') == '') {
+      $this->setConfiguration('maxSensorAge', 30);
     }
   }
 
@@ -415,30 +419,53 @@ class vmcAuto extends eqLogic {
   public function calculate() {
     try {
       log::add('vmcAuto', 'debug', "Traitement de l'equipement : " . $this->getHumanName() . " (" . $this->getId() . ")");
-		
-      $cExt = self::computeH2oConcentration($this->getExteriorTemperature(), $this->getAtmosphericPressure(), $this->getExteriorHumidity());
+
+      $maxSensorAgeSeconds = $this->getMaxSensorAgeSeconds();
+      $pressure = $this->getFreshSensorValue('cmdPressionAtmo', 'pression atmosphérique', $maxSensorAgeSeconds);
+      $exteriorTemperature = $this->getFreshSensorValue('cmdTemperatureExt', 'température extérieure', $maxSensorAgeSeconds);
+      $exteriorHumidity = $this->getFreshSensorValue('cmdHumidityExt', 'humidité extérieure', $maxSensorAgeSeconds);
+      $interiorTemperature = $this->getFreshSensorValue('cmdTemperatureInt', 'température intérieure', $maxSensorAgeSeconds);
+      $interiorHumidity = $this->getFreshSensorValue('cmdHumidityInt', 'humidité intérieure', $maxSensorAgeSeconds);
+
+      if ($pressure <= 0) {
+        throw new Exception(__('La pression atmosphérique doit être supérieure à zéro', __FILE__));
+      }
+      if ($exteriorTemperature < -50 || $interiorTemperature < -50) {
+        throw new Exception(__('Une température est sous la limite de calcul de -50 °C', __FILE__));
+      }
+      if ($exteriorHumidity < 0 || $exteriorHumidity > 100 || $interiorHumidity < 0 || $interiorHumidity > 100) {
+        throw new Exception(__('Un taux d’humidité doit être compris entre 0 et 100 %', __FILE__));
+      }
+
+      $cExt = self::computeH2oConcentration($exteriorTemperature, $pressure, $exteriorHumidity);
+      $cInt = self::computeH2oConcentration($interiorTemperature, $pressure, $interiorHumidity);
+
+      $theoreticalH2OhumidityInt = self::computeTheoreticalH2oHumidity(
+        $exteriorTemperature,
+        $exteriorHumidity,
+        $interiorTemperature
+      );
+    } catch (Exception $exc) {
+      log::add('vmcAuto', 'error', 'Mesure invalide ou périmée : ' . $exc->getMessage());
+      $this->handleInvalidSensorData();
+      return;
+    }
+
+    try {
       $cmdConcentrationExt = $this->getCmd(null, 'H2OconcentrationExt');
       $cmdConcentrationExt->event($cExt);
       log::add('vmcAuto', 'debug', "concentration H2O extérieur : $cExt g/m3");
-   
-      $cInt = self::computeH2oConcentration($this->getInteriorTemperature(), $this->getAtmosphericPressure(), $this->getInteriorHumidity());
       $cmdConcentrationInt = $this->getCmd(null, 'H2OconcentrationInt');
       $cmdConcentrationInt->event($cInt);
       log::add('vmcAuto', 'debug', "concentration H2O intérieur : $cInt g/m3");
-
-      $theoreticalH2OhumidityInt = self::computeTheoreticalH2oHumidity(
-        $this->getExteriorTemperature(),
-        $this->getExteriorHumidity(),
-        $this->getInteriorTemperature()
-      );
       $cmdTheoreticalH2OhumidityInt = $this->getCmd(null, 'theoreticalH2OhumidityInt');
       $cmdTheoreticalH2OhumidityInt->event($theoreticalH2OhumidityInt);
       log::add('vmcAuto', 'debug', "concentration H2O intérieur théorique accessible : $theoreticalH2OhumidityInt %");
-      
+
       $maxHumidity = $this->getConfiguration('maxHygrometry', 70);
       $minHumidity = $this->getConfiguration('minHygrometry', 40);
       $seuilDeclenchement = $this->getConfiguration('seuilDeclenchement', 5);
-	  $humidityInt = $this->getInteriorHumidity();
+      $humidityInt = $interiorHumidity;
       if ($this->isAutomatismeOn()) {
         log::add('vmcAuto', 'debug', "Automatisme is ON");
         $cmdRegulationState = $this->getCmd(null, 'regulationState');
@@ -476,6 +503,60 @@ class vmcAuto extends eqLogic {
     } catch (Exception $exc) {
       log::add('vmcAuto', 'error', $exc->getMessage());
     }    
+  }
+
+  private function getMaxSensorAgeSeconds() {
+    $maxSensorAge = $this->getConfiguration('maxSensorAge', 30);
+    if (!is_numeric($maxSensorAge) || !is_finite((float)$maxSensorAge) || (int)$maxSensorAge < 1 || (float)$maxSensorAge != (int)$maxSensorAge) {
+      throw new Exception(__('L’âge maximal des mesures doit être un nombre entier de minutes supérieur à zéro', __FILE__));
+    }
+    return (int)$maxSensorAge * 60;
+  }
+
+  private function getFreshSensorValue($configurationKey, $label, $maxAgeSeconds) {
+    $cmdId = trim(str_replace('#', '', $this->getConfiguration($configurationKey)));
+    if ($cmdId == '') {
+      throw new Exception(__('Commande non configurée : ', __FILE__) . $label);
+    }
+    $cmd = cmd::byId($cmdId);
+    if (!is_object($cmd)) {
+      throw new Exception(__('Commande introuvable : ', __FILE__) . $label . ' (#' . $cmdId . ')');
+    }
+    if ($cmd->getType() != 'info') {
+      throw new Exception(__('La commande configurée pour ', __FILE__) . $label . ' doit être de type info');
+    }
+
+    $value = $cmd->execCmd();
+    if (!is_numeric($value) || !is_finite((float)$value)) {
+      throw new Exception(__('Valeur non numérique ou absente pour : ', __FILE__) . $label);
+    }
+
+    $collectDate = $cmd->getCollectDate();
+    $collectedAt = is_string($collectDate) && $collectDate != '' ? strtotime($collectDate) : false;
+    if ($collectedAt === false) {
+      throw new Exception(__('Date de collecte invalide pour : ', __FILE__) . $label);
+    }
+    $ageSeconds = time() - $collectedAt;
+    if ($ageSeconds < 0) {
+      throw new Exception(__('Date de collecte dans le futur pour : ', __FILE__) . $label);
+    }
+    if ($ageSeconds > $maxAgeSeconds) {
+      throw new Exception(__('Mesure périmée pour : ', __FILE__) . $label . ' (' . $ageSeconds . ' s)');
+    }
+    return (float)$value;
+  }
+
+  private function handleInvalidSensorData() {
+    if ($this->isRegulationActive()) {
+      log::add('vmcAuto', 'warning', 'Libération du boost demandée car une mesure est invalide ou périmée.');
+      try {
+        $this->releaseVentilationControl();
+      } catch (Exception $exc) {
+        log::add('vmcAuto', 'error', 'Impossible de libérer le pilotage de la ventilation : ' . $exc->getMessage());
+      }
+    }
+    $cmdRegulationState = $this->getCmd(null, 'regulationState');
+    $cmdRegulationState->event($this->isRegulationActive() ? 1 : 0);
   }
 
   public function isRegulationActive() {
@@ -528,36 +609,6 @@ class vmcAuto extends eqLogic {
     return $this->getValueFromCmd($cmdId);
   }
   
-  private function getAtmosphericPressure() {
-    $cmdId = trim(str_replace('#', '', $this->getConfiguration('cmdPressionAtmo')));
-    log::add('vmcAuto', 'debug', __METHOD__ . "() / cmdId=$cmdId");
-    return $this->getValueFromCmd($cmdId);
-  }
-
-  private function getInteriorTemperature() {
-	$cmdId = trim(str_replace('#', '', $this->getConfiguration('cmdTemperatureInt')));
-    log::add('vmcAuto', 'debug', __METHOD__ . "() / cmdId=$cmdId");
-    return $this->getValueFromCmd($cmdId);
-  }
-
-  private function getInteriorHumidity() {
-    $cmdId = trim(str_replace('#', '', $this->getConfiguration('cmdHumidityInt')));
-    log::add('vmcAuto', 'debug', __METHOD__ . "() / cmdId=$cmdId");
-    return $this->getValueFromCmd($cmdId);
-  }
-
-  private function getExteriorTemperature() {
-    $cmdId = trim(str_replace('#', '', $this->getConfiguration('cmdTemperatureExt')));
-    log::add('vmcAuto', 'debug', __METHOD__ . "() / cmdId=$cmdId");
-    return $this->getValueFromCmd($cmdId);
-  }
-
-  private function getExteriorHumidity() {
-    $cmdId = trim(str_replace('#', '', $this->getConfiguration('cmdHumidityExt')));
-    log::add('vmcAuto', 'debug', __METHOD__ . "() / cmdId=$cmdId");
-    return $this->getValueFromCmd($cmdId);
-  }
-
   private function getValueFromCmd($cmdId) {
     if ($cmdId == '') {
 	  log::add('vmcAuto', 'error', "cmdId indéfini");
