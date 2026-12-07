@@ -55,7 +55,7 @@ Dans l'onglet commande, vous retrouvez la liste des commandes créées automatiq
 -   **Etat automatisme** : info binaire indiquant si l'automatisme est activé actuellement,
 -   **Concentration H2O extérieur** : info numérique indiquant la concentration en grammmes d'eau par m3 d'air extérieur,
 -   **Concentration H2O intérieur** : info numérique indiquant la concentration en grammmes d'eau par m3 d'air intérieur,
--   **Humidité intérieure théorique accessible** : info numérique indiquant le taux d'humidité calculé si l'air extérieur était mis à la température de l'air intérieur,
+-   **Humidité intérieure théorique accessible** : info numérique estimant l'humidité relative après mise à la température intérieure de l'air extérieur, en conservant sa proportion de vapeur d'eau. La valeur est plafonnée à 100 %,
 -   **Régulation en cours** : info binaire indiquant si l'equipement a déclenché la ventilation.
 
 # FAQ

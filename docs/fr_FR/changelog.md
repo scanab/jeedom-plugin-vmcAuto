@@ -6,6 +6,7 @@
 
 # Version à venir
 
+- Correction du calcul de l'humidité intérieure théorique accessible : le calcul conserve désormais la pression partielle de vapeur d'eau de l'air extérieur lors de son réchauffement ou refroidissement.
 - Correction d'une erreur de calcul lorsque la température intérieure ou extérieure vaut exactement 0 °C.
 
 # 01/11/2022

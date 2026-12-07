@@ -100,6 +100,18 @@ class vmcAuto extends eqLogic {
     return $ph2o / $psat * 100;
   }
 
+  public static function computeTheoreticalH2oHumidity($exteriorTemperature, $exteriorHumidity, $interiorTemperature) {
+    if (!is_numeric($exteriorTemperature) || !is_numeric($exteriorHumidity) || !is_numeric($interiorTemperature))
+      throw new Exception(__(__METHOD__ . "($exteriorTemperature, $exteriorHumidity, $interiorTemperature) : Erreur de données", __FILE__));
+    if ($exteriorHumidity < 0 || $exteriorHumidity > 100) {
+      throw new Exception(__('Cette humidité relative est impossible', __FILE__));
+    }
+
+    $exteriorVaporPressure = self::computeH2oSaturationPressure($exteriorTemperature) * $exteriorHumidity / 100;
+    $interiorSaturationPressure = self::computeH2oSaturationPressure($interiorTemperature);
+    return min(100.0, $exteriorVaporPressure / $interiorSaturationPressure * 100);
+  }
+
   /*     * *************************Attributs****************************** */
 
   /*
@@ -412,16 +424,11 @@ class vmcAuto extends eqLogic {
       $cmdConcentrationInt->event($cInt);
       log::add('vmcAuto', 'debug', "concentration H2O intérieur : $cInt g/m3");
 
-      try {
-        $theoreticalH2OhumidityInt = self::computeH2oHumidity($this->getInteriorTemperature(), $this->getAtmosphericPressure(), $cExt);
-      } catch (Exception $e) {
-        if ($e->getCode() === 1001) {
-          log::add('vmcAuto', 'info', "Air extérieur trop humide : risque de condensation.");
-          $theoreticalH2OhumidityInt = 100;
-        } else {
-          throw $e; // On laisse remonter les autres erreurs
-        }
-      }
+      $theoreticalH2OhumidityInt = self::computeTheoreticalH2oHumidity(
+        $this->getExteriorTemperature(),
+        $this->getExteriorHumidity(),
+        $this->getInteriorTemperature()
+      );
       $cmdTheoreticalH2OhumidityInt = $this->getCmd(null, 'theoreticalH2OhumidityInt');
       $cmdTheoreticalH2OhumidityInt->event($theoreticalH2OhumidityInt);
       log::add('vmcAuto', 'debug', "concentration H2O intérieur théorique accessible : $theoreticalH2OhumidityInt %");
