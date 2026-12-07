@@ -316,6 +316,8 @@ class vmcAuto extends eqLogic {
     $cmd->setSubType('binary');
     $cmd->setEqLogic_id($this->getId());
     $cmd->save();
+
+    $this->getAutomationOwnershipCmd();
 	
     $cmd = $this->getCmd(null, 'autoState');
     if (!is_object($cmd)) {
@@ -441,26 +443,35 @@ class vmcAuto extends eqLogic {
         log::add('vmcAuto', 'debug', "Automatisme is ON");
         $cmdRegulationState = $this->getCmd(null, 'regulationState');
         log::add('vmcAuto', 'debug', "humidityInt : $humidityInt / theoreticalH2OhumidityInt : $theoreticalH2OhumidityInt / maxHumidity : $maxHumidity / minHumidity : $minHumidity");
+        $ventilationRequired = false;
         if ($humidityInt > $maxHumidity && $theoreticalH2OhumidityInt <= ($humidityInt - $seuilDeclenchement)) {
           log::add('vmcAuto', 'debug', '$humidityInt > $maxHumidity && $theoreticalH2OhumidityInt <= ($humidityInt - $seuilDeclenchement)');
           log::add('vmcAuto', 'debug', "$humidityInt > $maxHumidity && $theoreticalH2OhumidityInt <= " . ($humidityInt - $seuilDeclenchement));
-          $this->startVentilation();
-          $cmdRegulationState->event(1);
+          $ventilationRequired = true;
         } else if ($humidityInt < $minHumidity && $theoreticalH2OhumidityInt >= ($humidityInt + $seuilDeclenchement)) {
           log::add('vmcAuto', 'debug', '$humidityInt < $minHumidity && $theoreticalH2OhumidityInt >= ($humidityInt + $seuilDeclenchement)');
           log::add('vmcAuto', 'debug', "$humidityInt < $minHumidity && $theoreticalH2OhumidityInt >= " . ($humidityInt + $seuilDeclenchement));
-          $this->startVentilation();
-          $cmdRegulationState->event(1);
+          $ventilationRequired = true;
+        }
+
+        if ($ventilationRequired) {
+          if ($this->startVentilation()) {
+            $this->setRegulationActive(true);
+          }
+          $cmdRegulationState->event($this->isRegulationActive() ? 1 : 0);
         } else {
           if ($this->isRegulationActive()) {
-            $this->stopVentilation();
+            $this->releaseVentilationControl();
           }
-          $cmdRegulationState->event(0);
+          $cmdRegulationState->event($this->isRegulationActive() ? 1 : 0);
         }
       } else {
         log::add('vmcAuto', 'debug', "Automatisme is OFF");
         $cmdRegulationState = $this->getCmd(null, 'regulationState');
-        $cmdRegulationState->event(0);
+        if ($this->isRegulationActive()) {
+          $this->releaseVentilationControl();
+        }
+        $cmdRegulationState->event($this->isRegulationActive() ? 1 : 0);
       }
     } catch (Exception $exc) {
       log::add('vmcAuto', 'error', $exc->getMessage());
@@ -468,9 +479,41 @@ class vmcAuto extends eqLogic {
   }
 
   public function isRegulationActive() {
-    $cmdRegulationState = $this->getCmd(null, 'regulationState');
-    log::add('vmcAuto', 'debug', __METHOD__ . "() / cmdId=$cmdId");
-    return $this->getValueFromCmd($cmdRegulationState->getId());
+    $cmd = $this->getAutomationOwnershipCmd();
+    return $this->getValueFromCmd($cmd->getId()) == 1;
+  }
+
+  private function setRegulationActive($active) {
+    $cmd = $this->getAutomationOwnershipCmd();
+    $cmd->event($active ? 1 : 0);
+  }
+
+  private function getAutomationOwnershipCmd() {
+    $cmd = $this->getCmd(null, 'ventilationStartedByAutomation');
+    if (!is_object($cmd)) {
+      $cmd = new vmcAutoCmd();
+      $cmd->setLogicalId('ventilationStartedByAutomation');
+      $cmd->setName(__('Ventilation démarrée par l’automatisme', __FILE__));
+      $cmd->setIsVisible(0);
+      $cmd->setOrder(8);
+      $cmd->setType('info');
+      $cmd->setSubType('binary');
+      $cmd->setEqLogic_id($this->getId());
+      $cmd->save();
+      $cmd->event(0);
+    }
+    return $cmd;
+  }
+
+  public function releaseVentilationControl() {
+    if (!$this->isRegulationActive()) {
+      return false;
+    }
+    if ($this->getConfiguration('typeVmc') == 'cmdOnOff' && !$this->stopVentilation()) {
+      return false;
+    }
+    $this->setRegulationActive(false);
+    return true;
   }
 
   public function isAutomatismeOn() {
@@ -530,37 +573,53 @@ class vmcAuto extends eqLogic {
 
   public function startVentilation() {
     $cmdId = trim(str_replace('#', '', $this->getConfiguration('cmdVmcOn')));
-    if ($cmdId == '') return false;
+    if ($cmdId == '') {
+      log::add('vmcAuto', 'error', 'Commande ON de la ventilation non configurée');
+      return false;
+    }
     $cmd = cmd::byId($cmdId);
-    if (!is_object($cmd)) return false;
+    if (!is_object($cmd)) {
+      log::add('vmcAuto', 'error', "Commande ON de la ventilation introuvable : $cmdId");
+      return false;
+    }
     if ($this->getConfiguration('typeVmc') == 'timer') {
       if (!$this->isVmcOn()) {
         log::add('vmcAuto', 'info', "Start ventilation");
       } else {
         log::add('vmcAuto', 'debug', "Relance du timer de la ventilation");
 	  }
-      return $cmd->execCmd();
+      $cmd->execCmd();
+      return true;
     } else if ($this->getConfiguration('typeVmc') == 'cmdOnOff') {
       if (!$this->isVmcOn()) {
         log::add('vmcAuto', 'info', "Start ventilation");
-        return $cmd->execCmd();
+        $cmd->execCmd();
+        return true;
       } else {
         log::add('vmcAuto', 'debug', "Ventilation déja allumée");
       }
     } else {
         log::add('vmcAuto', 'error', "Type de VMC inconnue : " . $this->getConfiguration('typeVmc'));
 	}
+    return false;
   }
 
   public function stopVentilation() {
     $typeVmc = $this->getConfiguration('typeVmc');
     if ($typeVmc != 'cmdOnOff') return false;
     $cmdId = trim(str_replace('#', '', $this->getConfiguration('cmdVmcOff')));
-    if ($cmdId == '') return false;
+    if ($cmdId == '') {
+      log::add('vmcAuto', 'error', 'Commande OFF de la ventilation non configurée');
+      return false;
+    }
     $cmd = cmd::byId($cmdId);
-    if (!is_object($cmd)) return false;
+    if (!is_object($cmd)) {
+      log::add('vmcAuto', 'error', "Commande OFF de la ventilation introuvable : $cmdId");
+      return false;
+    }
     log::add('vmcAuto', 'info', "Stop ventilation");
-    return $cmd->execCmd();
+    $cmd->execCmd();
+    return true;
   }
 
   /*     * **********************Getteur Setteur*************************** */
@@ -609,7 +668,7 @@ class vmcAutoCmd extends cmd {
         $infoValue = $this->getConfiguration('infoValue') == 1 ? 1 : 0;
         $infoCmd = $eqlogic->getCmd(null, $infoName);
         $infoCmd->event($infoValue);
-        if ($eqlogic->isRegulationActive() && $this->getLogicalId() == 'autoOff') $eqlogic->stopVentilation();
+        if ($this->getLogicalId() == 'autoOff') $eqlogic->releaseVentilationControl();
         break;
       //case 'vmcState' :
       case 'H2OconcentrationInt' :

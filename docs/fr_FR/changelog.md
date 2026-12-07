@@ -6,6 +6,7 @@
 
 # Version à venir
 
+- L'automatisme ne prend plus en charge une ventilation déjà allumée manuellement et ne l'arrête plus à tort ; il conserve également un état distinct indiquant s'il a lui-même démarré la ventilation.
 - Correction du calcul de l'humidité intérieure théorique accessible : le calcul conserve désormais la pression partielle de vapeur d'eau de l'air extérieur lors de son réchauffement ou refroidissement.
 - Correction d'une erreur de calcul lorsque la température intérieure ou extérieure vaut exactement 0 °C.
 

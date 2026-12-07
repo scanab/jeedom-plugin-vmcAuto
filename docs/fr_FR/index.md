@@ -41,7 +41,7 @@ Vous retrouvez ici toute la configuration de votre équipement :
 -   **Plage de confort** (optionnel - défaut : [40;70]) : La plage de confort d'hygrométrie que vous souhaitez,
 -   **Seuil de déclenchement** (optionnel - défaut : 5) : Le nombre de % d'écart entre l'hygrométrie désirée et l'hygrométrie théorique accessible permettant de déclencher la ventilation,
 -   **Auto-actualisation** : cron définissant la fréquence d'actualisation,
--   **Etat ventilation** (optionnel) : commande binaire permettant d'obtenir l'état actuel de la ventilation,
+-   **Etat ventilation** (optionnel) : commande binaire permettant d'obtenir l'état actuel de la ventilation. À renseigner si la VMC peut aussi être allumée manuellement, afin que l'automatisme ne l'arrête pas par erreur,
 -   **Ventilation ON** : comande action permettant de lancer la ventilation,
 -   **Type de ventilation** : soit la ventilation est lancée et s'arrête toute seule au bout d'un temps donné, soit elle doit être arrêté via une commande,
 -   **Durée du timer** (uniquement si le type d'arrêt de la ventilation est un timer) (optionnel) : la durée du timer. Uniquement informatif,
