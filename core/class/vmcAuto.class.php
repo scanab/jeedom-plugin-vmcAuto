@@ -20,7 +20,7 @@ require_once __DIR__  . '/../../../../core/php/core.inc.php';
 
 class vmcAuto extends eqLogic {
   public static function computeAirDensity($temperature, $pression) {
-    if ($temperature == null || $pression == null)
+    if (!is_numeric($temperature) || !is_numeric($pression))
 	  throw new Exception(__(__METHOD__ . "($temperature, $pression) : Erreur de données", __FILE__));
     $AVOGADRO = 6.02214179*pow(10, 23);      // Avogadro constant, mol-1 (NIST, CODATA 2006)
     $BOLTZMANN = 1.3806504*pow(10, -23);     // Boltzmann constant, J K-1 (NIST, CODATA 2006)
@@ -36,7 +36,7 @@ class vmcAuto extends eqLogic {
   
   // H2O saturation pressure from Lowe & Ficke, 1974
   public static function computeH2oSaturationPressure($temperature) {
-    if ($temperature == null)
+    if (!is_numeric($temperature))
 	  throw new Exception(__(__METHOD__ . "($temperature) : Erreur de données", __FILE__));
     if ($temperature < -50) {
       throw new Exception(__('Le calcul de la pression de saturation en-dessous de -50° C n\'est pas possible', __FILE__));
@@ -49,7 +49,7 @@ class vmcAuto extends eqLogic {
   // calcul de la concentration d'eau en g/m3 en fonction de la température, de la pression et du taux d'humidité
   public static function computeH2oConcentration($temperature, $pression, $humidity) {
     log::add('vmcAuto', 'debug', "computeH2oConcentration($temperature, $pression, $humidity)");
-    if ($temperature == null || $pression == null || $humidity == null)
+    if (!is_numeric($temperature) || !is_numeric($pression) || !is_numeric($humidity))
 	  throw new Exception(__(__METHOD__ . "($temperature, $pression, $humidity) : Erreur de données", __FILE__));
     $MH2O = 18.01534; // molar mass of water, g mol-1
     if (($humidity < 0) || ($humidity > 100)) {
@@ -74,7 +74,7 @@ class vmcAuto extends eqLogic {
   // calcul du taux d'humidité fonction de la température, de la pression et de la concentration en h2o
   public static function computeH2oHumidity($temperature, $pression, $h2oConcentration) {
     log::add('vmcAuto', 'debug', "computeH2oHumidity($temperature, $pression, $h2oConcentration)");
-    if ($temperature == null || $pression == null || $h2oConcentration == null)
+    if (!is_numeric($temperature) || !is_numeric($pression) || !is_numeric($h2oConcentration))
 	  throw new Exception(__(__METHOD__ . "($temperature, $pression, $h2oConcentration) : Erreur de données", __FILE__));
     $MH2O = 18.01534; // molar mass of water, g mol-1
     if ($h2oConcentration < 0) {
