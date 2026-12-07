@@ -200,13 +200,13 @@ $eqLogics = eqLogic::byType($plugin->getId());
 								</label>
 								<div class="col-sm-2">
 									<div class="input-group">
-										<input type="text" class="eqLogicAttr form-control roundedLeft" data-l1key="configuration" data-l2key="minHygrometry" placeholder="40">
+										<input type="number" min="0" max="100" step="any" class="eqLogicAttr form-control roundedLeft" data-l1key="configuration" data-l2key="minHygrometry" placeholder="40">
 									</div>
 								</div>
 								<div class="col-sm-1">&nbsp;%</div>
 								<div class="col-sm-2">
 									<div class="input-group">
-										<input type="text" class="eqLogicAttr form-control roundedLeft" data-l1key="configuration" data-l2key="maxHygrometry" placeholder="70">
+										<input type="number" min="0" max="100" step="any" class="eqLogicAttr form-control roundedLeft" data-l1key="configuration" data-l2key="maxHygrometry" placeholder="70">
 									</div>
 								</div>
 								<div class="col-sm-1">&nbsp;%</div>
@@ -218,7 +218,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
 								</label>
 								<div class="col-sm-6">
 									<div class="input-group">
-										<input type="text" class="eqLogicAttr form-control roundedLeft" data-l1key="configuration" data-l2key="seuilDeclenchement" placeholder="5">
+										<input type="number" min="0" max="100" step="any" class="eqLogicAttr form-control roundedLeft" data-l1key="configuration" data-l2key="seuilDeclenchement" placeholder="5">
 									</div>
 								</div>
 							</div>

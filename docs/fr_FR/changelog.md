@@ -6,6 +6,8 @@
 
 # Version à venir
 
+- Rejet explicite des pressions de saturation non positives ou non finies calculées à basse température.
+- Validation des limites d’humidité (0–100 %, minimum inférieur au maximum) et du seuil de déclenchement (0–100) ; les calculs acceptent désormais les faibles pressions de vapeur et les erreurs indiquent correctement la cause.
 - Ajout d'une limite configurable sur l'âge des capteurs (30 minutes par défaut) ; en cas de mesure invalide ou périmée, le plugin relâche le boost qu'il contrôle, ou laisse le timer se terminer.
 - L'automatisme ne prend plus en charge une ventilation déjà allumée manuellement et ne l'arrête plus à tort ; il conserve également un état distinct indiquant s'il a lui-même démarré la ventilation.
 - Correction du calcul de l'humidité intérieure théorique accessible : le calcul conserve désormais la pression partielle de vapeur d'eau de l'air extérieur lors de son réchauffement ou refroidissement.
