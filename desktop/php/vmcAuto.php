@@ -200,13 +200,13 @@ $eqLogics = eqLogic::byType($plugin->getId());
 								</label>
 								<div class="col-sm-2">
 									<div class="input-group">
-										<input type="text" class="eqLogicAttr form-control roundedLeft" data-l1key="configuration" data-l2key="minHygrometry" placeholder="40">
+										<input type="number" min="0" max="100" step="any" class="eqLogicAttr form-control roundedLeft" data-l1key="configuration" data-l2key="minHygrometry" placeholder="40">
 									</div>
 								</div>
 								<div class="col-sm-1">&nbsp;%</div>
 								<div class="col-sm-2">
 									<div class="input-group">
-										<input type="text" class="eqLogicAttr form-control roundedLeft" data-l1key="configuration" data-l2key="maxHygrometry" placeholder="70">
+										<input type="number" min="0" max="100" step="any" class="eqLogicAttr form-control roundedLeft" data-l1key="configuration" data-l2key="maxHygrometry" placeholder="70">
 									</div>
 								</div>
 								<div class="col-sm-1">&nbsp;%</div>
@@ -218,8 +218,16 @@ $eqLogics = eqLogic::byType($plugin->getId());
 								</label>
 								<div class="col-sm-6">
 									<div class="input-group">
-										<input type="text" class="eqLogicAttr form-control roundedLeft" data-l1key="configuration" data-l2key="seuilDeclenchement" placeholder="5">
+										<input type="number" min="0" max="100" step="any" class="eqLogicAttr form-control roundedLeft" data-l1key="configuration" data-l2key="seuilDeclenchement" placeholder="5">
 									</div>
+								</div>
+							</div>
+							<div class="form-group">
+								<label class="col-sm-4 control-label">{{Âge maximal des mesures (minutes)}}
+									<sup><i class="fas fa-question-circle tooltips" title="{{Laisser vide pour ne pas vérifier l'âge des mesures. Au-delà de la durée indiquée, une mesure est périmée et le boost est relâché.}}"></i></sup>
+								</label>
+								<div class="col-sm-6">
+									<input type="number" min="1" step="1" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="maxSensorAge">
 								</div>
 							</div>
 							<!-- Exemple de champ de saisie du cron d'auto-actualisation avec assistant -->

@@ -13,110 +13,73 @@
 * You should have received a copy of the GNU General Public License
 * along with Jeedom. If not, see <http://www.gnu.org/licenses/>.
 */
-$('.eqLogicAttr[data-l1key=configuration][data-l2key=typeVmc]').on('change', function () {
-  $('.customCmdVmcOff').hide();
-  $('.customOnTimer').hide();
-  if ($(this).value() === 'timer') {
-    $('.customOnTimer').show();
-  } else if ($(this).value() === 'cmdOnOff') {
-    $('.customCmdVmcOff').show();
+
+function updateVmcTypeVisibility(type) {
+  const cmdVmcOff = document.querySelector('.customCmdVmcOff');
+  const onTimer = document.querySelector('.customOnTimer');
+  if (cmdVmcOff) cmdVmcOff.style.display = type === 'cmdOnOff' ? '' : 'none';
+  if (onTimer) onTimer.style.display = type === 'timer' ? '' : 'none';
+}
+
+document.getElementById('div_pageContainer').addEventListener('change', function(event) {
+  if (event.target.matches('.eqLogicAttr[data-l1key="configuration"][data-l2key="typeVmc"]')) {
+    updateVmcTypeVisibility(event.target.value);
   }
 });
 
-$(".listCmdInfo").on('click', function () {
-  var el = $(this).closest('div').find('.eqLogicAttr[data-l1key=configuration]');
-  jeedom.cmd.getSelectModal({ cmd: { type: 'info' } }, function (result) {
-    el.val(result.human);
+document.getElementById('div_pageContainer').addEventListener('click', function(event) {
+  const button = event.target.closest('.listCmdInfo, .listCmdAction');
+  if (!button) return;
+
+  const input = button.closest('.input-group')?.querySelector('.eqLogicAttr[data-l1key="configuration"]');
+  if (!input) return;
+
+  let filter = { type: 'info' };
+  if (button.classList.contains('listCmdAction')) {
+    filter = { type: 'action' };
+  } else if (button.closest('#vmcStateInputGroup')) {
+    filter = { type: 'info', subType: 'binary' };
+  }
+
+  jeedom.cmd.getSelectModal({ cmd: filter }, function(result) {
+    if (result && result.human) input.jeeValue(result.human);
   });
 });
 
-$("#vmcStateInputGroup").off('click', '.listCmdInfo').on('click', '.listCmdInfo', function () {
-  var el = $(this).closest('div').find('.eqLogicAttr[data-l1key=configuration]');
-  jeedom.cmd.getSelectModal({ cmd: { type: 'info', subType: 'binary' } }, function (result) {
-    el.val(result.human);
-  });
-});
+function printEqLogic() {
+  const typeVmc = document.querySelector('.eqLogicAttr[data-l1key="configuration"][data-l2key="typeVmc"]');
+  if (typeVmc) updateVmcTypeVisibility(typeVmc.value);
+}
 
-$(".listCmdAction").on('click', function () {
-  var el = $(this).closest('div').find('.eqLogicAttr[data-l1key=configuration]');
-  jeedom.cmd.getSelectModal({ cmd: { type: 'action' } }, function (result) {
-    el.val(result.human);
-  });
-});
-
-/* Permet la réorganisation des commandes dans l'équipement */
-$("#table_cmd").sortable({
-  axis: "y",
-  cursor: "move",
-  items: ".cmd",
-  placeholder: "ui-state-highlight",
-  tolerance: "intersect",
-  forcePlaceholderSize: true
-})
-
-/* Fonction permettant l'affichage des commandes dans l'équipement */
 function addCmdToTable(_cmd) {
-  if (!isset(_cmd)) {
-    var _cmd = {configuration: {}}
-  }
-  if (!isset(_cmd.configuration)) {
-    _cmd.configuration = {}
-  }
-  var tr = '<tr class="cmd" data-cmd_id="' + init(_cmd.id) + '">'
-  tr += '<td class="hidden-xs">'
-  tr += '<span class="cmdAttr" data-l1key="id"></span>'
-  tr += '</td>'
-  tr += '<td>'
-  tr += '<div class="input-group">'
-  tr += '<input class="cmdAttr form-control input-sm roundedLeft" data-l1key="name" placeholder="{{Nom de la commande}}">'
-  tr += '<span class="input-group-btn"><a class="cmdAction btn btn-sm btn-default" data-l1key="chooseIcon" title="{{Choisir une icône}}"><i class="fas fa-icons"></i></a></span>'
-  tr += '<span class="cmdAttr input-group-addon roundedRight" data-l1key="display" data-l2key="icon" style="font-size:19px;padding:0 5px 0 0!important;"></span>'
-  tr += '</div>'
-/* 
-  tr += '<select class="cmdAttr form-control input-sm" data-l1key="value" style="display:none;margin-top:5px;" title="{{Commande info liée}}">'
-  tr += '<option value="">{{Aucune}}</option>'
-  tr += '</select>'
-*/
-  tr += '</td>'
-/*
-  tr += '<td>'
-  tr += '<span class="type" type="' + init(_cmd.type) + '">' + jeedom.cmd.availableType() + '</span>'
-  tr += '<span class="subType" subType="' + init(_cmd.subType) + '"></span>'
-  tr += '</td>'
-*/  
-  tr += '<td>'
-  tr += '<label class="checkbox-inline"><input type="checkbox" class="cmdAttr" data-l1key="isVisible" checked/>{{Afficher}}</label> '
-  tr += '<label class="checkbox-inline"><input type="checkbox" class="cmdAttr" data-l1key="isHistorized" checked/>{{Historiser}}</label> '
-//  tr += '<label class="checkbox-inline"><input type="checkbox" class="cmdAttr" data-l1key="display" data-l2key="invertBinary"/>{{Inverser}}</label> '
-  tr += '<div style="margin-top:7px;">'
-//  tr += '<input class="tooltips cmdAttr form-control input-sm" data-l1key="configuration" data-l2key="minValue" placeholder="{{Min}}" title="{{Min}}" style="width:30%;max-width:80px;display:inline-block;margin-right:2px;">'
-//  tr += '<input class="tooltips cmdAttr form-control input-sm" data-l1key="configuration" data-l2key="maxValue" placeholder="{{Max}}" title="{{Max}}" style="width:30%;max-width:80px;display:inline-block;margin-right:2px;">'
-//  tr += '<input class="tooltips cmdAttr form-control input-sm" data-l1key="unite" placeholder="Unité" title="{{Unité}}" style="width:30%;max-width:80px;display:inline-block;margin-right:2px;">'
-  tr += '</div>'
-  tr += '</td>'
-  tr += '<td>';
-  tr += '<span class="cmdAttr" data-l1key="htmlstate"></span>'; 
-  tr += '</td>';
-  tr += '<td>'
+  const tableBody = document.querySelector('#table_cmd tbody');
+  if (!tableBody) return;
+
+  _cmd = _cmd || { configuration: {} };
+  _cmd.configuration = _cmd.configuration || {};
+
+  const row = document.createElement('tr');
+  row.classList.add('cmd');
+  row.setAttribute('data-cmd_id', init(_cmd.id));
+
+  let actions = '';
   if (is_numeric(_cmd.id)) {
-    tr += '<a class="btn btn-default btn-xs cmdAction" data-action="configure"><i class="fas fa-cogs"></i></a> '
-    tr += '<a class="btn btn-default btn-xs cmdAction" data-action="test"><i class="fas fa-rss"></i> Tester</a>'
+    actions += '<a class="btn btn-default btn-xs cmdAction" data-action="configure"><i class="fas fa-cogs"></i></a> ';
+    actions += '<a class="btn btn-default btn-xs cmdAction" data-action="test"><i class="fas fa-rss"></i> {{Tester}}</a>';
   }
-  //tr += '<i class="fas fa-minus-circle pull-right cmdAction cursor" data-action="remove" title="{{Supprimer la commande}}"></i>'
-  tr += '</td>'
-  tr += '</tr>'
-  $('#table_cmd tbody').append(tr)
-  var tr = $('#table_cmd tbody tr').last()
-  jeedom.eqLogic.buildSelectCmd({
-    id:  $('.eqLogicAttr[data-l1key=id]').value(),
-    filter: {type: 'info'},
-    error: function (error) {
-      $('#div_alert').showAlert({message: error.message, level: 'danger'})
-    },
-    success: function (result) {
-      tr.find('.cmdAttr[data-l1key=value]').append(result)
-      tr.setValues(_cmd, '.cmdAttr')
-      jeedom.cmd.changeType(tr, init(_cmd.subType))
-    }
-  })
+
+  row.innerHTML = '<td class="hidden-xs"><span class="cmdAttr" data-l1key="id"></span></td>'
+    + '<td><div class="input-group">'
+    + '<input class="cmdAttr form-control input-sm roundedLeft" data-l1key="name" placeholder="{{Nom de la commande}}">'
+    + '<span class="input-group-btn"><a class="cmdAction btn btn-sm btn-default" data-l1key="chooseIcon" title="{{Choisir une icône}}"><i class="fas fa-icons"></i></a></span>'
+    + '<span class="cmdAttr input-group-addon roundedRight" data-l1key="display" data-l2key="icon" style="font-size:19px;padding:0 5px 0 0!important;"></span>'
+    + '</div></td>'
+    + '<td><label class="checkbox-inline"><input type="checkbox" class="cmdAttr" data-l1key="isVisible" checked/>{{Afficher}}</label> '
+    + '<label class="checkbox-inline"><input type="checkbox" class="cmdAttr" data-l1key="isHistorized" checked/>{{Historiser}}</label>'
+    + '<div style="margin-top:7px;"></div></td>'
+    + '<td><span class="cmdAttr" data-l1key="htmlstate"></span></td>'
+    + '<td>' + actions + '</td>';
+
+  tableBody.appendChild(row);
+  row.setJeeValues(_cmd, '.cmdAttr');
 }

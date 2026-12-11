@@ -38,10 +38,11 @@ Vous retrouvez ici toute la configuration de votre équipement :
 -   **Humidité extérieure** : commande permettant d'obtenir l'humidité extérieure,
 -   **Température intérieure** : commande permettant d'obtenir la température intérieure,
 -   **Humidité intérieure** : commande permettant d'obtenir l'humidité intérieure,
--   **Plage de confort** (optionnel - défaut : [40;70]) : La plage de confort d'hygrométrie que vous souhaitez,
--   **Seuil de déclenchement** (optionnel - défaut : 5) : Le nombre de % d'écart entre l'hygrométrie désirée et l'hygrométrie théorique accessible permettant de déclencher la ventilation,
+-   **Plage de confort** (optionnel - défaut : [40;70]) : la limite minimale doit être inférieure à la limite maximale ; les deux valeurs doivent être comprises entre 0 et 100 %,
+-   **Seuil de déclenchement** (optionnel - défaut : 5) : écart en points d'humidité entre la mesure et l'humidité théorique accessible. Valeur comprise entre 0 et 100,
+-   **Âge maximal des mesures** (optionnel, sans valeur par défaut) : laissez le champ vide pour ne pas contrôler l'âge des mesures. Les valeurs des capteurs restent vérifiées. Si une durée est renseignée, une mesure qui la dépasse est périmée ; le plugin relâche le boost qu'il a lui-même démarré et journalise l'erreur. En mode timer, le timer se termine normalement. Pour désactiver ce contrôle sur un équipement déjà configuré, effacez le seuil et sauvegardez,
 -   **Auto-actualisation** : cron définissant la fréquence d'actualisation,
--   **Etat ventilation** (optionnel) : commande binaire permettant d'obtenir l'état actuel de la ventilation,
+-   **Etat ventilation** (optionnel) : commande binaire permettant d'obtenir l'état actuel de la ventilation. À renseigner si la VMC peut aussi être allumée manuellement, afin que l'automatisme ne l'arrête pas par erreur,
 -   **Ventilation ON** : comande action permettant de lancer la ventilation,
 -   **Type de ventilation** : soit la ventilation est lancée et s'arrête toute seule au bout d'un temps donné, soit elle doit être arrêté via une commande,
 -   **Durée du timer** (uniquement si le type d'arrêt de la ventilation est un timer) (optionnel) : la durée du timer. Uniquement informatif,
@@ -55,7 +56,7 @@ Dans l'onglet commande, vous retrouvez la liste des commandes créées automatiq
 -   **Etat automatisme** : info binaire indiquant si l'automatisme est activé actuellement,
 -   **Concentration H2O extérieur** : info numérique indiquant la concentration en grammmes d'eau par m3 d'air extérieur,
 -   **Concentration H2O intérieur** : info numérique indiquant la concentration en grammmes d'eau par m3 d'air intérieur,
--   **Humidité intérieure théorique accessible** : info numérique indiquant le taux d'humidité calculé si l'air extérieur était mis à la température de l'air intérieur,
+-   **Humidité intérieure théorique accessible** : info numérique estimant l'humidité relative après mise à la température intérieure de l'air extérieur, en conservant sa proportion de vapeur d'eau. La valeur est plafonnée à 100 %,
 -   **Régulation en cours** : info binaire indiquant si l'equipement a déclenché la ventilation.
 
 # FAQ
