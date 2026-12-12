@@ -8,7 +8,9 @@ Le strict minimum pour fonctionner est la présence d'un capteur de température
 
 # Configuration du plugin
 
-Après téléchargement du plugin, il suffit juste d’activer celui-ci, il n’y a aucune configuration à ce niveau.
+Après le téléchargement, il suffit d’activer le plugin : aucun réglage global n’est nécessaire.
+
+Dans **Plugins → Gestion des plugins → VMC**, la section **Configuration** affiche le numéro de version installé, suivi de **(beta)** pour les installations bêta. Le [journal des versions](changelog.md) est commun aux deux canaux.
 
 ![vmcAuto1](../images/vmcAuto1.png)
 
